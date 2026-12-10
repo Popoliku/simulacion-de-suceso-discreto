@@ -6,7 +6,7 @@ def simular():
     rng = np.random.default_rng()
     lamb = 1.5
     tiempo_llegada_cliente = 0
-    tiempo_final = 3624
+    tiempo_final = 3600
     tiempo_evento_anterior = 0
     stock_producto1 = 70
     stock_producto2 = 70
@@ -24,7 +24,7 @@ def simular():
 
     total_clientes = pq.qsize()
 
-    tiempo_realizar_pedido = 0
+    tiempo_realizar_pedido = 96
     while tiempo_realizar_pedido < tiempo_final:
         if tiempo_realizar_pedido < tiempo_final:
             pq.put((tiempo_realizar_pedido, "solicitud_pedido"))
@@ -130,7 +130,7 @@ def simular():
     return beneficio, clientes_insatisfechos, total_clientes, t0, t01, t02
 
 resultado = np.zeros(6,)
-iteraciones = 1000
+iteraciones = 100
 for i in range(iteraciones):
     resultado += simular()
 beneficio_esperado = resultado[0]/iteraciones
@@ -143,6 +143,6 @@ t02_medio = resultado[5]/iteraciones
 
 print("beneficio: ", beneficio_esperado)
 print("porcentaje de clientes satisfechos: ", media_satisfechos/media_clientes)
-print("tiempo de stock vacío: ", t0_medio/3624)
-print("tiempo de stock vacío producto 1: ", t01_medio/3624)
-print("tiempo de stock vacío producto 2: ", t02_medio/3624)
+print("tiempo de stock vacío: ", t0_medio/3600)
+print("tiempo de stock vacío producto 1: ", t01_medio/3600)
+print("tiempo de stock vacío producto 2: ", t02_medio/3600)
