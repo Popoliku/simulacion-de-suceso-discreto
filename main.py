@@ -10,6 +10,9 @@ def simular():
     tiempo_evento_anterior = 0
     stock_producto1 = 70
     stock_producto2 = 70
+    t0 = 0
+    t01 = 0
+    t02 = 0
     coste_almacenamiento = 0
     clientes_insatisfechos = 0
     beneficio = 0
@@ -30,7 +33,14 @@ def simular():
     while not pq.empty():
         evento = pq.get()
         if evento[1] == "cliente":
-            
+            tiempo_trascurrido = evento[0] - tiempo_evento_anterior
+            beneficio -= (stock_producto1 + stock_producto2) * tiempo_trascurrido * 0.0002
+            if(stock_producto1 == 0 and stock_producto2 == 0):
+                t0 += tiempo_trascurrido
+            if(stock_producto1 == 0):
+                t01 += tiempo_trascurrido
+            if(stock_producto2 == 0):
+                t02 += tiempo_trascurrido
             cantidad_prodcuto1 = 0
             cantidad_prodcuto2 = 0
 
@@ -53,9 +63,6 @@ def simular():
                 cantidad_prodcuto2 = 3
             else:
                 cantidad_prodcuto2 = 4
-
-            tiempo_trascurrido = evento[0] - tiempo_evento_anterior
-            beneficio -= (stock_producto1 + stock_producto2) * tiempo_trascurrido * 0.0002
 
             if(cantidad_prodcuto1 <= stock_producto1 and cantidad_prodcuto2 <= stock_producto2):
                 stock_producto1 -= cantidad_prodcuto1
@@ -80,6 +87,12 @@ def simular():
         elif evento[1] == "solicitud_pedido":
             tiempo_trascurrido = evento[0] - tiempo_evento_anterior
             beneficio -= (stock_producto1 + stock_producto2) * tiempo_trascurrido * 0.0002
+            if(stock_producto1 == 0 and stock_producto2 == 0):
+                t0 += tiempo_trascurrido
+            if(stock_producto1 == 0):
+                t01 += tiempo_trascurrido
+            if(stock_producto2 == 0):
+                t02 += tiempo_trascurrido
             tiempo_entrega = rng.normal(loc=48, scale=3.5)
             tiempo_llegada_pedido = evento[0] + tiempo_entrega
             cantidad_pedido_producto1 = 1000 - stock_producto1
@@ -90,6 +103,12 @@ def simular():
         else:
             tiempo_trascurrido = evento[0] - tiempo_evento_anterior
             beneficio -= (stock_producto1 + stock_producto2) * tiempo_trascurrido * 0.0002
+            if(stock_producto1 == 0 and stock_producto2 == 0):
+                t0 += tiempo_trascurrido
+            if(stock_producto1 == 0):
+                t01 += tiempo_trascurrido
+            if(stock_producto2 == 0):
+                t02 += tiempo_trascurrido
             descuento = 1;
             if(evento[4] > 51):
                 descuento = 0.9997
@@ -103,17 +122,27 @@ def simular():
             if(evento[3] > 800):
                 precio_producto2 = 1.25
 
-            beneficio -= (100 + evento[2] * precio_producto1 + evento[3] * precio_producto2) * descuento
+            beneficio -= 100 + (evento[2] * precio_producto1 + evento[3] * precio_producto2) * descuento
             stock_producto1 += evento[2]    
             stock_producto2 += evento[3]
 
         tiempo_evento_anterior = evento[0]
-    return beneficio
+    return beneficio, clientes_insatisfechos, total_clientes, t0, t01, t02
 
-resultado = 0
-for i in range(10000):
+resultado = np.zeros(6,)
+iteraciones = 1000
+for i in range(iteraciones):
     resultado += simular()
-beneficio_esperado = resultado/1000
+beneficio_esperado = resultado[0]/iteraciones
+media_insatisfechos = resultado[1]/iteraciones
+media_clientes = resultado[2]/iteraciones
+media_satisfechos = media_clientes - media_insatisfechos
+t0_medio = resultado[3]/iteraciones
+t01_medio = resultado[4]/iteraciones
+t02_medio = resultado[5]/iteraciones
 
-print(beneficio_esperado)
-
+print("beneficio: ", beneficio_esperado)
+print("porcentaje de clientes satisfechos: ", media_satisfechos/media_clientes)
+print("tiempo de stock vacío: ", t0_medio/3624)
+print("tiempo de stock vacío producto 1: ", t01_medio/3624)
+print("tiempo de stock vacío producto 2: ", t02_medio/3624)
