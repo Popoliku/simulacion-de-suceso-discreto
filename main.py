@@ -1,9 +1,14 @@
 from queue import PriorityQueue
+import math
 import numpy as np
+import matplotlib.pyplot as plt
 
-def simular():
+def simular(tiempo_entre_pedidos = 168, max_p1 = 1000, max_p2 = 1500, seed = 42, registrar = False):
+    historial_t = [0]
+    historial_p1 = [70]
+    historial_p2 = [70]
     pq = PriorityQueue()
-    rng = np.random.default_rng()
+    rng = np.random.default_rng(seed)
     lamb = 1.5
     tiempo_llegada_cliente = 0
     tiempo_final = 3600
@@ -28,7 +33,7 @@ def simular():
     while tiempo_realizar_pedido < tiempo_final:
         if tiempo_realizar_pedido < tiempo_final:
             pq.put((tiempo_realizar_pedido, "solicitud_pedido"))
-        tiempo_realizar_pedido += 168
+        tiempo_realizar_pedido += tiempo_entre_pedidos
 
     while not pq.empty():
         evento = pq.get()
@@ -95,9 +100,10 @@ def simular():
                 t02 += tiempo_trascurrido
             tiempo_entrega = rng.normal(loc=48, scale=3.5)
             tiempo_llegada_pedido = evento[0] + tiempo_entrega
-            cantidad_pedido_producto1 = 1000 - stock_producto1
-            cantidad_pedido_producto2 = 1500 - stock_producto2
-            if(tiempo_llegada_pedido <= tiempo_final):
+            cantidad_pedido_producto1 = max(max_p1 - stock_producto1, 0)
+            cantidad_pedido_producto2 = max(max_p2 - stock_producto2, 0)
+
+            if tiempo_llegada_pedido <= tiempo_final and (cantidad_pedido_producto1 > 0 or cantidad_pedido_producto2 > 0):
                 pq.put((tiempo_llegada_pedido, "llegada_pedido", cantidad_pedido_producto1, cantidad_pedido_producto2, tiempo_entrega))
 
         else:
@@ -126,13 +132,23 @@ def simular():
             stock_producto1 += evento[2]    
             stock_producto2 += evento[3]
 
+        if registrar:
+            historial_t.append(evento[0])
+            historial_p1.append(stock_producto1)
+            historial_p2.append(stock_producto2)
         tiempo_evento_anterior = evento[0]
+
+    if registrar:
+        historial_t.append(tiempo_final)
+        historial_p1.append(stock_producto1)
+        historial_p2.append(stock_producto2)
+        return historial_t, historial_p1, historial_p2
     return beneficio, clientes_insatisfechos, total_clientes, t0, t01, t02
 
-resultado = np.zeros(6,)
+resultado = np.zeros((6,))
 iteraciones = 100
 for i in range(iteraciones):
-    resultado += simular()
+    resultado += simular(seed=i)
 beneficio_esperado = resultado[0]/iteraciones
 media_insatisfechos = resultado[1]/iteraciones
 media_clientes = resultado[2]/iteraciones
@@ -141,8 +157,85 @@ t0_medio = resultado[3]/iteraciones
 t01_medio = resultado[4]/iteraciones
 t02_medio = resultado[5]/iteraciones
 
-print("beneficio: ", beneficio_esperado)
-print("porcentaje de clientes satisfechos: ", media_satisfechos/media_clientes)
-print("tiempo de stock vacío: ", t0_medio/3600)
+print("a)")
+print("Simulacion de 5 meses")
+print("- Beneficio esperado: ", beneficio_esperado)
+print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes)
+print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600)
 print("tiempo de stock vacío producto 1: ", t01_medio/3600)
 print("tiempo de stock vacío producto 2: ", t02_medio/3600)
+
+
+print("\nb)")
+historial_t, historial_p1, historial_p2 = simular(registrar=True)
+historial_t = np.array(historial_t)
+historial_p1 = np.array(historial_p1)
+historial_p2 = np.array(historial_p2)
+
+print("Evolución del nivel del inventario durante los 5 meses")
+plt.figure()
+plt.step(historial_t, historial_p1, where="post", label="Producto 1")
+plt.step(historial_t, historial_p2, where="post", label="Producto 2")
+plt.xlabel("Tiempo (horas)"); plt.ylabel("Nivel del inventario")
+plt.legend(); plt.grid()
+
+print("Evolución del nivel del inventario durante los primeros 5 dias")
+mask = historial_t <= 120
+plt.figure()
+plt.step(historial_t[mask], historial_p1[mask], where="post", label="Producto 1")
+plt.step(historial_t[mask], historial_p2[mask], where="post", label="Producto 2")
+plt.xlabel("Tiempo (horas)"); plt.ylabel("Nivel del inventario")
+plt.xlim(0, 120)
+plt.legend(); plt.grid()
+
+#plt.show()
+
+
+print("c)")
+print("Optimizacion segun metaheurística recocido simulado")
+
+rng = np.random.default_rng(0)
+
+mejor_tiempo_entre_pedidos = 168
+mejor_max_p1 = 1000
+mejor_max_p2 = 1500
+beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
+mejor_beneficio = beneficio_esperado
+
+prev_tiempo_entre_pedidos = mejor_tiempo_entre_pedidos
+prev_max_p1 = mejor_max_p1
+prev_max_p2 = mejor_max_p2
+prev_beneficio = mejor_beneficio
+
+T = 10000
+lambda_tiempo_entre_pedidos = 24
+
+# Para seleccion valor de temperatura inicial
+x_i = 168 + (rng.uniform(-1,1)*24)
+x_i = 160
+beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=i, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
+p = math.exp((beneficio_esperado - prev_beneficio) / T)
+print(f"p for temperature {T} and i {i}: {p}")
+
+
+
+
+while (True):
+    y = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*24)
+    beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=y, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
+
+    if beneficio_esperado > prev_beneficio:
+        prev_tiempo_entre_pedidos = y
+
+        if beneficio_esperado > mejor_beneficio:
+            mejor_tiempo_entre_pedidos = y
+            mejor_beneficio = beneficio_esperado
+    else:
+        u = rng.uniform(0,1)
+        p = math.exp((beneficio_esperado - prev_beneficio) / T)
+
+        if p > u:
+            prev_tiempo_entre_pedidos = y
+
+    
+
