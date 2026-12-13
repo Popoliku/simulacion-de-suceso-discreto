@@ -194,12 +194,15 @@ plt.legend(); plt.grid()
 print("c)")
 print("Optimizacion segun metaheurística recocido simulado")
 
+def f(t, p1, p2, n): # para sacar el beneficio medio de 100 iteraciones
+    return np.mean([simular(t, p1, p2, seed=s)[0] for s in range(n)])
+
 rng = np.random.default_rng(0)
 
 mejor_tiempo_entre_pedidos = 168
 mejor_max_p1 = 1000
 mejor_max_p2 = 1500
-beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
+beneficio_esperado = f(mejor_tiempo_entre_pedidos, mejor_max_p1, mejor_max_p2, 20)
 mejor_beneficio = beneficio_esperado
 
 prev_tiempo_entre_pedidos = mejor_tiempo_entre_pedidos
@@ -209,26 +212,36 @@ prev_beneficio = mejor_beneficio
 
 T = 10000
 lambda_tiempo_entre_pedidos = 24
+lambda_max_p = 100
+alpha = 0.95
+L_it = 10
+epsilon1 = 0.5
+k1 = 5
+max_iter = 2000
+
+referencia = mejor_beneficio
+bloques_sin_mejora = 0
 
 # Para seleccion valor de temperatura inicial
 x_i = 168 + (rng.uniform(-1,1)*24)
 x_i = 160
-beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=i, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
+beneficio_esperado = f(x_i, mejor_max_p1, mejor_max_p2, 20)
 p = math.exp((beneficio_esperado - prev_beneficio) / T)
-print(f"p for temperature {T} and i {i}: {p}")
-        
+print(f"p for temperature {T} and i {x_i}: {p}")
 
-while (T > 0):
-    y_tiempo_entre_pedidos = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*24)
-    y_max_p1 = prev_max_p1 + (rng.uniform(-1,1)*100)
-    y_max_p2 = prev_max_p2 + (rng.uniform(-1,1)*100)
-    beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=y_tiempo_entre_pedidos, max_p1=y_max_p1, max_p2=y_max_p2, seed=42)
+i = 1
+while (i <= max_iter):
+    y_tiempo_entre_pedidos = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*lambda_tiempo_entre_pedidos)
+    y_max_p1 = prev_max_p1 + (rng.uniform(-1,1)*lambda_max_p)
+    y_max_p2 = prev_max_p2 + (rng.uniform(-1,1)*lambda_max_p)
+    beneficio_esperado = f(y_tiempo_entre_pedidos, y_max_p1, y_max_p2, 20)
     
     if beneficio_esperado > prev_beneficio:
         prev_tiempo_entre_pedidos = y_tiempo_entre_pedidos
         prev_max_p1 = y_max_p1
         prev_max_p2 = y_max_p2
-
+        prev_beneficio = beneficio_esperado
+        
         if beneficio_esperado > mejor_beneficio:
             mejor_tiempo_entre_pedidos = y_tiempo_entre_pedidos
             mejor_max_p1 = y_max_p1
@@ -242,14 +255,43 @@ while (T > 0):
             prev_tiempo_entre_pedidos = y_tiempo_entre_pedidos
             prev_max_p1 = y_max_p1
             prev_max_p2 = y_max_p2
-            
-    T -= 50 #actualizar temperatura
-    
-print(mejor_tiempo_entre_pedidos)
+            prev_beneficio = beneficio_esperado
+
+    if (i % L_it == 0):
+        T *= alpha # actualizar temperatura
+
+        if mejor_beneficio >= referencia + (epsilon1 / 100) * abs(referencia):
+            referencia = mejor_beneficio     # significant improvement
+            bloques_sin_mejora = 0
+        else:
+            bloques_sin_mejora += 1
+
+        if bloques_sin_mejora >= k1:
+            print(f"Parada: f* no mejora un {epsilon1}% en {k1} bloques de {L_it} pasos (iteración {i})")
+            break
+
+    i+=1
+
 print(f"mejor_tiempo_entre_pedidos {mejor_tiempo_entre_pedidos}")
 print(f"mejor_max_p1 {mejor_max_p1}")
 print(f"mejor_max_p2 {mejor_max_p2}")
 print(f"mejor_beneficio {mejor_beneficio}")
 
-    
+iteraciones = 100
+resultado = np.zeros((6,))
+for i in range(iteraciones):
+    resultado += simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=i)
+beneficio_esperado = resultado[0]/iteraciones
+media_insatisfechos = resultado[1]/iteraciones
+media_clientes = resultado[2]/iteraciones
+media_satisfechos = media_clientes - media_insatisfechos
+t0_medio = resultado[3]/iteraciones
+t01_medio = resultado[4]/iteraciones
+t02_medio = resultado[5]/iteraciones
 
+print("Simulacion de 5 meses")
+print("- Beneficio esperado: ", beneficio_esperado)
+print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes)
+print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600)
+print("tiempo de stock vacío producto 1: ", t01_medio/3600)
+print("tiempo de stock vacío producto 2: ", t02_medio/3600)
