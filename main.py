@@ -194,7 +194,7 @@ plt.legend(); plt.grid()
 print("c)")
 print("Optimizacion segun metaheurística recocido simulado")
 
-def f(t, p1, p2, n): # para sacar el beneficio medio de 100 iteraciones
+def f(t, p1, p2, n): # para sacar el beneficio medio de n iteraciones
     return np.mean([simular(t, p1, p2, seed=s)[0] for s in range(n)])
 
 rng = np.random.default_rng(0)
@@ -210,12 +210,13 @@ prev_max_p1 = mejor_max_p1
 prev_max_p2 = mejor_max_p2
 prev_beneficio = mejor_beneficio
 
-T = 10000
+T = 5000
 lambda_tiempo_entre_pedidos = 24
-lambda_max_p = 100
+lambda_max_p1 = 100
+lambda_max_p2 = 100
 alpha = 0.95
 L_it = 10
-epsilon1 = 0.5
+epsilon1 = 0.1
 k1 = 5
 max_iter = 2000
 
@@ -224,7 +225,7 @@ bloques_sin_mejora = 0
 
 # Para seleccion valor de temperatura inicial
 x_i = 168 + (rng.uniform(-1,1)*24)
-x_i = 160
+x_i = 144
 beneficio_esperado = f(x_i, mejor_max_p1, mejor_max_p2, 20)
 p = math.exp((beneficio_esperado - prev_beneficio) / T)
 print(f"p for temperature {T} and i {x_i}: {p}")
@@ -232,8 +233,8 @@ print(f"p for temperature {T} and i {x_i}: {p}")
 i = 1
 while (i <= max_iter):
     y_tiempo_entre_pedidos = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*lambda_tiempo_entre_pedidos)
-    y_max_p1 = prev_max_p1 + (rng.uniform(-1,1)*lambda_max_p)
-    y_max_p2 = prev_max_p2 + (rng.uniform(-1,1)*lambda_max_p)
+    y_max_p1 = prev_max_p1 + (rng.uniform(-1,1)*lambda_max_p1)
+    y_max_p2 = prev_max_p2 + (rng.uniform(-1,1)*lambda_max_p2)
     beneficio_esperado = f(y_tiempo_entre_pedidos, y_max_p1, y_max_p2, 20)
     
     if beneficio_esperado > prev_beneficio:
@@ -295,3 +296,26 @@ print("- Proporcion de clientes cuya demanda se satisface completamente: ", medi
 print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600)
 print("tiempo de stock vacío producto 1: ", t01_medio/3600)
 print("tiempo de stock vacío producto 2: ", t02_medio/3600)
+
+historial_t, historial_p1, historial_p2 = simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, registrar=True)
+historial_t = np.array(historial_t)
+historial_p1 = np.array(historial_p1)
+historial_p2 = np.array(historial_p2)
+
+print("Evolución del nivel del inventario durante los 5 meses")
+plt.figure()
+plt.step(historial_t, historial_p1, where="post", label="Producto 1")
+plt.step(historial_t, historial_p2, where="post", label="Producto 2")
+plt.xlabel("Tiempo (horas)"); plt.ylabel("Nivel del inventario")
+plt.legend(); plt.grid()
+
+print("Evolución del nivel del inventario durante los primeros 5 dias")
+mask = historial_t <= 120
+plt.figure()
+plt.step(historial_t[mask], historial_p1[mask], where="post", label="Producto 1")
+plt.step(historial_t[mask], historial_p2[mask], where="post", label="Producto 2")
+plt.xlabel("Tiempo (horas)"); plt.ylabel("Nivel del inventario")
+plt.xlim(0, 120)
+plt.legend(); plt.grid()
+
+plt.show()
