@@ -156,7 +156,7 @@ media_satisfechos = media_clientes - media_insatisfechos
 t0_medio = resultado[3]/iteraciones
 t01_medio = resultado[4]/iteraciones
 t02_medio = resultado[5]/iteraciones
-
+    
 print("a)")
 print("Simulacion de 5 meses")
 print("- Beneficio esperado: ", beneficio_esperado)
@@ -201,7 +201,7 @@ rng = np.random.default_rng(0)
 
 mejor_tiempo_entre_pedidos = 168
 mejor_max_p1 = 1000
-mejor_max_p2 = 1500
+mejor_max_p2 = 1200
 beneficio_esperado = f(mejor_tiempo_entre_pedidos, mejor_max_p1, mejor_max_p2, 20)
 mejor_beneficio = beneficio_esperado
 
