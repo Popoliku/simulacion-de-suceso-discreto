@@ -216,26 +216,40 @@ x_i = 160
 beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=i, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
 p = math.exp((beneficio_esperado - prev_beneficio) / T)
 print(f"p for temperature {T} and i {i}: {p}")
+        
 
-
-
-
-while (True):
-    y = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*24)
-    beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=y, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=42)
-
+while (T > 0):
+    y_tiempo_entre_pedidos = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*24)
+    y_max_p1 = prev_max_p1 + (rng.uniform(-1,1)*100)
+    y_max_p2 = prev_max_p2 + (rng.uniform(-1,1)*100)
+    beneficio_esperado,_,_,_,_,_ = simular(tiempo_entre_pedidos=y_tiempo_entre_pedidos, max_p1=y_max_p1, max_p2=y_max_p2, seed=42)
+    
     if beneficio_esperado > prev_beneficio:
-        prev_tiempo_entre_pedidos = y
+        prev_tiempo_entre_pedidos = y_tiempo_entre_pedidos
+        prev_max_p1 = y_max_p1
+        prev_max_p2 = y_max_p2
 
         if beneficio_esperado > mejor_beneficio:
-            mejor_tiempo_entre_pedidos = y
+            mejor_tiempo_entre_pedidos = y_tiempo_entre_pedidos
+            mejor_max_p1 = y_max_p1
+            mejor_max_p2 = y_max_p2
             mejor_beneficio = beneficio_esperado
     else:
         u = rng.uniform(0,1)
         p = math.exp((beneficio_esperado - prev_beneficio) / T)
 
         if p > u:
-            prev_tiempo_entre_pedidos = y
+            prev_tiempo_entre_pedidos = y_tiempo_entre_pedidos
+            prev_max_p1 = y_max_p1
+            prev_max_p2 = y_max_p2
+            
+    T -= 50 #actualizar temperatura
+    
+print(mejor_tiempo_entre_pedidos)
+print(f"mejor_tiempo_entre_pedidos {mejor_tiempo_entre_pedidos}")
+print(f"mejor_max_p1 {mejor_max_p1}")
+print(f"mejor_max_p2 {mejor_max_p2}")
+print(f"mejor_beneficio {mejor_beneficio}")
 
     
 
