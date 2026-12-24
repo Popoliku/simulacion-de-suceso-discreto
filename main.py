@@ -115,7 +115,7 @@ def simular(tiempo_entre_pedidos = 168, max_p1 = 1000, max_p2 = 1500, seed = 42,
                 t01 += tiempo_trascurrido
             if(stock_producto2 == 0):
                 t02 += tiempo_trascurrido
-            descuento = 1;
+            descuento = 1
             if(evento[4] > 51):
                 descuento = 0.9997
             elif(evento[4] < 45):
@@ -147,8 +147,22 @@ def simular(tiempo_entre_pedidos = 168, max_p1 = 1000, max_p2 = 1500, seed = 42,
 
 resultado = np.zeros((6,))
 iteraciones = 100
+lista_beneficios = np.zeros((iteraciones,))
+lista_clientes = np.zeros((iteraciones,))
+lista_insatisfechos = np.zeros((iteraciones,))
+lista_t0 = np.zeros((iteraciones,))
+lista_t1 = np.zeros((iteraciones,))
+lista_t2 = np.zeros((iteraciones,))
+
 for i in range(iteraciones):
-    resultado += simular(seed=i)
+    output = simular(seed=i)
+    resultado += output
+    lista_beneficios[i] = output[0]
+    lista_insatisfechos[i] = output[1]
+    lista_clientes[i] = output[2]
+    lista_t0[i] = output[3]
+    lista_t1[i] = output[4]
+    lista_t2[i] = output[5]
 beneficio_esperado = resultado[0]/iteraciones
 media_insatisfechos = resultado[1]/iteraciones
 media_clientes = resultado[2]/iteraciones
@@ -164,6 +178,31 @@ print("- Proporcion de clientes cuya demanda se satisface completamente: ", medi
 print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600)
 print("tiempo de stock vacío producto 1: ", t01_medio/3600)
 print("tiempo de stock vacío producto 2: ", t02_medio/3600)
+
+plt.figure()
+plt.boxplot(lista_beneficios)
+plt.title("beneficios")
+
+plt.figure()
+plt.boxplot(lista_clientes)
+plt.title("clientes")
+
+plt.figure()
+plt.boxplot(lista_insatisfechos)
+plt.title("insatisfechos")
+
+plt.figure()
+plt.boxplot(lista_t0)
+plt.title("tiempo sin stock")
+
+plt.figure()
+plt.boxplot(lista_t1)
+plt.title("tiempo sin stock producto 1")
+
+plt.figure()
+plt.boxplot(lista_t2)
+plt.title("tiempo sin stock producto 2")
+
 
 
 print("\nb)")
@@ -201,7 +240,7 @@ rng = np.random.default_rng(0)
 
 mejor_tiempo_entre_pedidos = 168
 mejor_max_p1 = 1000
-mejor_max_p2 = 1500
+mejor_max_p2 = 1200
 beneficio_esperado = f(mejor_tiempo_entre_pedidos, mejor_max_p1, mejor_max_p2, 20)
 mejor_beneficio = beneficio_esperado
 
@@ -215,9 +254,9 @@ lambda_tiempo_entre_pedidos = 24
 lambda_max_p1 = 100
 lambda_max_p2 = 100
 alpha = 0.95
-L_it = 10
+L_it = 5
 epsilon1 = 0.1
-k1 = 5
+k1 = 50
 max_iter = 2000
 
 referencia = mejor_beneficio
@@ -231,7 +270,12 @@ p = math.exp((beneficio_esperado - prev_beneficio) / T)
 print(f"p for temperature {T} and i {x_i}: {p}")
 
 i = 1
+
+T_historico = np.zeros(max_iter,)
+P_historico = np.zeros(max_iter,)
 while (i <= max_iter):
+    T_historico[i] = T
+    
     y_tiempo_entre_pedidos = prev_tiempo_entre_pedidos + (rng.uniform(-1,1)*lambda_tiempo_entre_pedidos)
     y_max_p1 = prev_max_p1 + (rng.uniform(-1,1)*lambda_max_p1)
     y_max_p2 = prev_max_p2 + (rng.uniform(-1,1)*lambda_max_p2)
@@ -251,6 +295,7 @@ while (i <= max_iter):
     else:
         u = rng.uniform(0,1)
         p = math.exp((beneficio_esperado - prev_beneficio) / T)
+        P_historico[i] = p * 10000
 
         if p > u:
             prev_tiempo_entre_pedidos = y_tiempo_entre_pedidos
@@ -272,6 +317,22 @@ while (i <= max_iter):
             break
 
     i+=1
+
+plt.figure()
+plt.plot(P_historico, label = "P de accepatión para solución peor a la actual * 10000")
+plt.plot(T_historico, label = "temperatura")
+plt.xlabel("Iteración"); plt.ylabel("Valor")
+plt.legend(); plt.grid()
+
+plt.figure()
+plt.plot(P_historico)
+plt.xlabel("Iteración"); plt.ylabel("P.robabilidad de accepatión para solución peor a la actual")
+plt.legend(); plt.grid() 
+
+plt.figure()
+plt.plot(T_historico) 
+plt.xlabel("Iteración"); plt.ylabel("Valor de temperatura")
+plt.legend(); plt.grid()                              
 
 print(f"mejor_tiempo_entre_pedidos {mejor_tiempo_entre_pedidos}")
 print(f"mejor_max_p1 {mejor_max_p1}")
