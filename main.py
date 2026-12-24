@@ -170,7 +170,7 @@ media_satisfechos = media_clientes - media_insatisfechos
 t0_medio = resultado[3]/iteraciones
 t01_medio = resultado[4]/iteraciones
 t02_medio = resultado[5]/iteraciones
-
+    
 print("a)")
 print("Simulacion de 5 meses")
 print("- Beneficio esperado: ", beneficio_esperado)
