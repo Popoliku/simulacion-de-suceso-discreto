@@ -171,13 +171,41 @@ t0_medio = resultado[3]/iteraciones
 t01_medio = resultado[4]/iteraciones
 t02_medio = resultado[5]/iteraciones
     
+def variance(media, lista_datos):
+    variance = 0
+    for i in lista_datos:
+        variance += (i - media)**2
+    return variance/len(lista_datos)
+
+desv_beneficio = math.sqrt(variance(beneficio_esperado, lista_beneficios))
+desv_clientes = math.sqrt(variance(media_clientes, lista_clientes))
+desv_insatisfecos = math.sqrt(variance(media_insatisfechos, lista_insatisfechos))
+desv_t0 = math.sqrt(variance(t0_medio, lista_t0))
+desv_t1 = math.sqrt(variance(t01_medio, lista_t1))
+desv_t2 = math.sqrt(variance(t02_medio, lista_t2))
+
+#intervalos de confianza
+z_alpha_div2 = 1.96 #95%
+rango_confianza_beneficios = z_alpha_div2 * desv_beneficio * math.sqrt(iteraciones)
+rango_confianza_clientes = z_alpha_div2 * desv_clientes * math.sqrt(iteraciones)
+rango_confianza_insatisfechos = z_alpha_div2 * desv_insatisfecos * math.sqrt(iteraciones)
+rango_confianza_t0 = z_alpha_div2 * desv_t0 * math.sqrt(iteraciones)
+rango_confianza_t1 = z_alpha_div2 * desv_t1 * math.sqrt(iteraciones)
+rango_confianza_t2 = z_alpha_div2 * desv_t2 * math.sqrt(iteraciones)
+
 print("a)")
-print("Simulacion de 5 meses")
-print("- Beneficio esperado: ", beneficio_esperado)
-print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes)
-print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600)
-print("tiempo de stock vacío producto 1: ", t01_medio/3600)
-print("tiempo de stock vacío producto 2: ", t02_medio/3600)
+print("Simulacion de 5 meses (intervalos de confianza del 95%)")
+print("- Beneficio esperado: ", beneficio_esperado, "±", rango_confianza_beneficios)
+print("- Desviación estandar Beneficio esperado:", desv_beneficio) 
+print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes, "±", rango_confianza_clientes)
+print("- Desviación estandar clientes:", desv_clientes)
+print("- Desviación estandar clientes insatisfechos:", desv_insatisfecos)
+print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600, "±", rango_confianza_t0)
+print("- Desviación estandar timepo sin stock:", desv_t0)
+print("tiempo de stock vacío producto 1: ", t01_medio/3600, "±", rango_confianza_t1)
+print("Desviación estandar stock vacio de producto 1:", desv_t1)
+print("tiempo de stock vacío producto 2: ", t02_medio/3600, "±", rango_confianza_t2)
+print("Desviación estandar stock vacio de producto 2:", desv_t2)
 
 plt.figure()
 plt.boxplot(lista_beneficios)
