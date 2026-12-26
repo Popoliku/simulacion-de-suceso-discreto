@@ -149,7 +149,7 @@ resultado = np.zeros((6,))
 iteraciones = 100
 lista_beneficios = np.zeros((iteraciones,))
 lista_clientes = np.zeros((iteraciones,))
-lista_insatisfechos = np.zeros((iteraciones,))
+lista_satisfechos = np.zeros((iteraciones,))
 lista_t0 = np.zeros((iteraciones,))
 lista_t1 = np.zeros((iteraciones,))
 lista_t2 = np.zeros((iteraciones,))
@@ -158,8 +158,8 @@ for i in range(iteraciones):
     output = simular(seed=i)
     resultado += output
     lista_beneficios[i] = output[0]
-    lista_insatisfechos[i] = output[1]
     lista_clientes[i] = output[2]
+    lista_satisfechos[i] = output[2] - output[1]
     lista_t0[i] = output[3]
     lista_t1[i] = output[4]
     lista_t2[i] = output[5]
@@ -179,7 +179,7 @@ def variance(media, lista_datos):
 
 desv_beneficio = math.sqrt(variance(beneficio_esperado, lista_beneficios))
 desv_clientes = math.sqrt(variance(media_clientes, lista_clientes))
-desv_insatisfecos = math.sqrt(variance(media_insatisfechos, lista_insatisfechos))
+desv_satisfecos = math.sqrt(variance(media_satisfechos, lista_satisfechos))
 desv_t0 = math.sqrt(variance(t0_medio, lista_t0))
 desv_t1 = math.sqrt(variance(t01_medio, lista_t1))
 desv_t2 = math.sqrt(variance(t02_medio, lista_t2))
@@ -188,7 +188,7 @@ desv_t2 = math.sqrt(variance(t02_medio, lista_t2))
 z_alpha_div2 = 1.96 #95%
 rango_confianza_beneficios = z_alpha_div2 * desv_beneficio * math.sqrt(iteraciones)
 rango_confianza_clientes = z_alpha_div2 * desv_clientes * math.sqrt(iteraciones)
-rango_confianza_insatisfechos = z_alpha_div2 * desv_insatisfecos * math.sqrt(iteraciones)
+rango_confianza_satisfechos = z_alpha_div2 * desv_satisfecos * math.sqrt(iteraciones)
 rango_confianza_t0 = z_alpha_div2 * desv_t0 * math.sqrt(iteraciones)
 rango_confianza_t1 = z_alpha_div2 * desv_t1 * math.sqrt(iteraciones)
 rango_confianza_t2 = z_alpha_div2 * desv_t2 * math.sqrt(iteraciones)
@@ -197,14 +197,13 @@ print("a)")
 print("Simulacion de 5 meses (intervalos de confianza del 95%)")
 print("- Beneficio esperado: ", beneficio_esperado, "±", rango_confianza_beneficios)
 print("- Desviación estandar Beneficio esperado:", desv_beneficio) 
-print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes, "±", rango_confianza_clientes)
-print("- Desviación estandar clientes:", desv_clientes)
-print("- Desviación estandar clientes insatisfechos:", desv_insatisfecos)
-print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600, "±", rango_confianza_t0)
+print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes, "±", 1- rango_confianza_satisfechos/rango_confianza_clientes)
+print("- Desviación estandar clientes insatisfechos:", desv_satisfecos)
+print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600, "±", rango_confianza_t0/3600)
 print("- Desviación estandar timepo sin stock:", desv_t0)
-print("tiempo de stock vacío producto 1: ", t01_medio/3600, "±", rango_confianza_t1)
+print("tiempo de stock vacío producto 1: ", t01_medio/3600, "±", rango_confianza_t1/3600)
 print("Desviación estandar stock vacio de producto 1:", desv_t1)
-print("tiempo de stock vacío producto 2: ", t02_medio/3600, "±", rango_confianza_t2)
+print("tiempo de stock vacío producto 2: ", t02_medio/3600, "±", rango_confianza_t2/3600)
 print("Desviación estandar stock vacio de producto 2:", desv_t2)
 
 plt.figure()
@@ -212,11 +211,7 @@ plt.boxplot(lista_beneficios)
 plt.title("beneficios")
 
 plt.figure()
-plt.boxplot(lista_clientes)
-plt.title("clientes")
-
-plt.figure()
-plt.boxplot(lista_insatisfechos)
+plt.boxplot(lista_satisfechos)
 plt.title("insatisfechos")
 
 plt.figure()
@@ -369,8 +364,15 @@ print(f"mejor_beneficio {mejor_beneficio}")
 
 iteraciones = 100
 resultado = np.zeros((6,))
-for i in range(iteraciones):
-    resultado += simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=i)
+for i in range(iteraciones):    
+    output += simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=i)
+    resultado += output
+    lista_beneficios[i] = output[0]
+    lista_clientes[i] = output[2]
+    lista_satisfechos[i] = output[2] - output[1]
+    lista_t0[i] = output[3]
+    lista_t1[i] = output[4]
+    lista_t2[i] = output[5]
 beneficio_esperado = resultado[0]/iteraciones
 media_insatisfechos = resultado[1]/iteraciones
 media_clientes = resultado[2]/iteraciones
@@ -379,12 +381,24 @@ t0_medio = resultado[3]/iteraciones
 t01_medio = resultado[4]/iteraciones
 t02_medio = resultado[5]/iteraciones
 
-print("Simulacion de 5 meses")
-print("- Beneficio esperado: ", beneficio_esperado)
-print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes)
-print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600)
-print("tiempo de stock vacío producto 1: ", t01_medio/3600)
-print("tiempo de stock vacío producto 2: ", t02_medio/3600)
+desv_beneficio = math.sqrt(variance(beneficio_esperado, lista_beneficios))
+desv_clientes = math.sqrt(variance(media_clientes, lista_clientes))
+desv_satisfecos = math.sqrt(variance(media_satisfechos, lista_satisfechos))
+desv_t0 = math.sqrt(variance(t0_medio, lista_t0))
+desv_t1 = math.sqrt(variance(t01_medio, lista_t1))
+desv_t2 = math.sqrt(variance(t02_medio, lista_t2))
+
+print("Simulacion de 5 meses (intervalos de confianza 95%)")
+print("- Beneficio esperado: ", beneficio_esperado, "±", rango_confianza_beneficios)
+print("- Desviación estandar Beneficio esperado:", desv_beneficio) 
+print("- Proporcion de clientes cuya demanda se satisface completamente: ", media_satisfechos/media_clientes, "±", 1- rango_confianza_satisfechos/rango_confianza_clientes)
+print("- Desviación estandar clientes insatisfechos:", desv_satisfecos)
+print("- Porcenataje de tiempo que el nivel del inventario permanece a cero: ", t0_medio/3600, "±", rango_confianza_t0/3600)
+print("- Desviación estandar timepo sin stock:", desv_t0)
+print("tiempo de stock vacío producto 1: ", t01_medio/3600, "±", rango_confianza_t1/3600)
+print("Desviación estandar stock vacio de producto 1:", desv_t1)
+print("tiempo de stock vacío producto 2: ", t02_medio/3600, "±", rango_confianza_t2/3600)
+print("Desviación estandar stock vacio de producto 2:", desv_t2)
 
 historial_t, historial_p1, historial_p2 = simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, registrar=True)
 historial_t = np.array(historial_t)
