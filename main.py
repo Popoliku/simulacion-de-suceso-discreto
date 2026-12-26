@@ -365,7 +365,7 @@ print(f"mejor_beneficio {mejor_beneficio}")
 iteraciones = 100
 resultado = np.zeros((6,))
 for i in range(iteraciones):    
-    output += simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=i)
+    output = simular(tiempo_entre_pedidos=mejor_tiempo_entre_pedidos, max_p1=mejor_max_p1, max_p2=mejor_max_p2, seed=i)
     resultado += output
     lista_beneficios[i] = output[0]
     lista_clientes[i] = output[2]
